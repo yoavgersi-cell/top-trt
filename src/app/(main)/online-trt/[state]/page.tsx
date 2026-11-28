@@ -81,6 +81,20 @@ export default async function StatePage({
   const [c0, c1, c2] = s.cities;
   const citiesPhrase = s.cities.length >= 3 ? `${c0}, ${c1}, and ${c2}` : s.cities.join(" and ");
 
+  // Related states for internal linking: same-region peers first, then topped up
+  // to 12 by walking the list, so every state page both gives and receives a
+  // consistent set of contextual links (fixes thin interlinking on these pages).
+  const stateIdx = STATES.findIndex((x) => x.slug === s.slug);
+  const related: typeof STATES = [];
+  const addRelated = (st: (typeof STATES)[number]) => {
+    if (st.slug !== s.slug && !related.some((r) => r.slug === st.slug)) related.push(st);
+  };
+  STATES.filter((x) => x.region === s.region).forEach(addRelated);
+  for (let i = 1; i < STATES.length && related.length < 12; i++) {
+    addRelated(STATES[(stateIdx + i) % STATES.length]);
+  }
+  const relatedStates = related.slice(0, 12);
+
   const faqs = [
     {
       question: `Is online TRT available in ${s.name}?`,
@@ -260,6 +274,36 @@ export default async function StatePage({
           pricing, availability, and terms directly with the provider.
         </p>
       </div>
+
+      {/* Nearby/related states - contextual internal links so every state page
+          is linked from its peers, not only from the hub. */}
+      <section className="mx-auto max-w-[1200px] px-4 pb-12">
+        <hr className="mb-8 border-gray-200" />
+        <h2 className="mb-3 text-[24px] font-bold text-[#191919]">
+          Online TRT in States Near {s.name}
+        </h2>
+        <p className="mb-5 max-w-[760px] text-[16px] leading-[1.7] text-gray-800">
+          The same licensed online TRT clinics we compare for {s.name} also serve men across {s.region} and
+          the rest of the country. Compare your options in other states:
+        </p>
+        <ul className="grid grid-cols-2 gap-x-6 gap-y-2.5 sm:grid-cols-3 md:grid-cols-4">
+          {relatedStates.map((st) => (
+            <li key={st.slug}>
+              <Link
+                href={`/online-trt/${st.slug}`}
+                className="text-[15px] text-gray-700 hover:text-[#111111] hover:underline"
+              >
+                Online TRT in {st.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-6 text-[15px]">
+          <Link href="/online-trt" className="font-semibold text-[#111111] hover:underline">
+            See all 50 states &rarr;
+          </Link>
+        </p>
+      </section>
 
       <FaqAccordion items={faqs} />
     </>
